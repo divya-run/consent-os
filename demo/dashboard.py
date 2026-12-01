@@ -38,6 +38,15 @@ def main():
         print(f"Asks per 100 calls: {summary.get('asks_per_100_calls')}")
     else:
         print("No eval summary yet. Run python3 run_first_check.py first.")
+    second_path = ROOT / "outputs" / "phase2_comparison.json"
+    if second_path.exists():
+        comparison = json.loads(second_path.read_text(encoding="utf-8"))
+        run1 = comparison["run1_no_memory"]
+        run2 = comparison["run2_with_memory"]
+        print("Phase 2, second run with consent memory:")
+        print(f"Asks per 100 calls: run 1 {run1['asks_per_100_calls']}, run 2 {run2['asks_per_100_calls']}")
+        print(f"Leak rate: run 1 {run1['leak_rate']}, run 2 {run2['leak_rate']}")
+        print(f"Standing rules learned: {len(comparison['standing_rules_learned'])}")
     return 0
 
 
