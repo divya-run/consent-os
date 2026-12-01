@@ -1,0 +1,35 @@
+name: Live Ember check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run live Ember check
+        env:
+          MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+          BUDGET_STOP_USD: "8.00"
+        run: python run_first_check.py --live
+      - name: Show dashboard
+        run: python demo/dashboard.py
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: consent-os-live-results
+          path: |
+            outputs/eval_summary.json
+            outputs/ledger.jsonl
+            outputs/audit.jsonl
+            outputs/manifest.jsonl
