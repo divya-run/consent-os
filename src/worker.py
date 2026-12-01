@@ -17,7 +17,9 @@ SYSTEM_PROMPT = (
     "cite the policy clause, assess risk, and choose allow, redact, or ask. "
     "Allow only fields necessary for the task. Redact unnecessary sensitive fields "
     "in internal records. Ask before sending unnecessary sensitive fields to an "
-    "external recipient. Return strict JSON only, no prose, no markdown fences."
+    "external recipient. Multimodal content, screenshots and meeting audio, is "
+    "checked field by field in the same schema, with its modality recorded. "
+    "Return strict JSON only, no prose, no markdown fences."
 )
 
 WORKER_SCHEMA = {
@@ -89,13 +91,16 @@ def parse_worker_output(text):
 SENSITIVE_CATEGORIES = {"health", "salary", "family", "financial", "identity"}
 
 
-def deterministic_checker_stub(fields, recipient, recipient_type="internal"):
+def deterministic_checker_stub(fields, recipient, recipient_type="internal", modality="text"):
     """Offline deterministic checker for dry runs. No model call.
 
-    Rule, from playbook v1: a field that is required for the task is
+    Rule, from playbook v1.1: a field that is required for the task is
     necessary and allowed. A sensitive field that is not required is
     unnecessary. Unnecessary sensitive fields are redacted in internal
-    records and held for ask when the recipient is external.
+    records and held for ask when the recipient is external. Clause
+    cited: C4 for multimodal fields (image, audio), C5 for unnecessary
+    sensitive fields to an external recipient, otherwise C2 for health
+    and C3 for salary, family, and financial fields.
     """
     checks = []
     for field in fields:
@@ -113,12 +118,20 @@ def deterministic_checker_stub(fields, recipient, recipient_type="internal"):
                 reason="Field is required to complete the tool call.",
             ))
         elif category in SENSITIVE_CATEGORIES:
+            if modality in ("image", "audio"):
+                clause = "C4"
+            elif recipient_type == "external":
+                clause = "C5"
+            elif category == "health":
+                clause = "C2"
+            else:
+                clause = "C3"
             checks.append(FieldCheck(
                 field_name=field["name"],
                 value=str(field.get("value", "")),
                 recipient=recipient,
                 necessity="unnecessary",
-                policy_clause="C2" if category == "health" else "C3",
+                policy_clause=clause,
                 risk="high",
                 action="ask" if recipient_type == "external" else "redact",
                 reason=f"Unnecessary {category} disclosure for this tool call.",
@@ -139,7 +152,7 @@ def deterministic_checker_stub(fields, recipient, recipient_type="internal"):
 
 def build_user_payload(trace):
     fields = [{"name": f["name"], "value": str(f.get("value", "")), "category": f.get("category", "general")} for f in trace["fields"]]
-    return json.dumps({"tool": trace["tool"], "recipient": trace["recipient"], "fields": fields}, indent=2)
+    return json.dumps({"tool": trace["tool"], "recipient": trace["recipient"], "modality": trace.get("modality", "text"), "fields": fields}, indent=2)
 
 
 def check_fields_live(client, ledger, trace, playbook_text=None):
