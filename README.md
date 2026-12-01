@@ -8,16 +8,20 @@ This build uses Muse Ember only. The model is `muse-ember-1.0`. There is no Wond
 
 - `src/client.py`: the Ember API client, OpenAI SDK, prompt caching, pre-flight token counting, usage reading.
 - `src/ledger.py`: append-only cost ledger with a hard in-code budget stop.
-- `src/worker.py`: the worker check, structured JSON schema, Pydantic validation, offline stub for testing.
-- `src/gate.py`: the interceptor, allow, redact, or ask per field, audit log written before the effect.
+- `src/mcp_plugin.py`: MCP-style plug-in registry for tool families (asana, calendar, email, slack/chat, drive/docs), one register_tool_family plus route, same worker schema and same gate.
+- `src/consent_memory.py`: consent memory, standing rules learned from run 1, auto-redact of routine fields, batched low-risk asks, fatigue-aware threshold.
+- `src/worker.py`: the worker check, structured JSON schema, Pydantic validation, offline stub for testing. The stub cites C4 for multimodal fields and C5 for unnecessary sensitive fields to an external recipient.
+- `src/gate.py`: the interceptor, allow, redact, or ask per field, audit log written before the effect. The audit log is append-only, entries are only added, never overwritten or truncated, and `AuditLog.verify()` checks every entry was recorded before its effect.
 - `src/planner.py`: code-only planner, splits traces into owned shards, writes worker briefs.
 - `src/pipeline.py`: batch worker template, batch 8, retry, resumable JSONL manifest.
 - `src/eval.py`: precision and recall, asks per 100 calls, held-out scoring with no code changes in response.
 - `agents/agents.json`: the worker contract.
-- `playbook/v1.json`: policy playbook v1, general workplace, 3 clauses.
-- `data/synthetic/traces.jsonl`: 3 synthetic leak scenarios, synthetic personas only, no real personal data.
-- `demo/dashboard.py`: prints cost, checks run, leak rate, asks per 100, cached ratio.
+- `playbook/v1.json`: policy playbook v1.1, general workplace, 5 clauses C1 to C5.
+- `data/synthetic/traces.jsonl`: 5 synthetic leak scenarios, synthetic personas only, no real personal data. Trace 04 is an image screenshot shared to an external client, trace 05 is meeting audio sent over chat to an external vendor.
+- `data/synthetic/standing_rules.json`: standing rules learned from run 1, synthetic only, written by `run_second_check.py`.
+- `demo/dashboard.py`: prints cost, checks run, leak rate, asks per 100, cached ratio, and the Phase 2 second-run comparison when it exists.
 - `run_first_check.py`: dry-run entry point, offline by default.
+- `run_second_check.py`: Phase 2 entry point, dry-run only, runs the same traces twice, once without memory and once with it, and prints both side by side.
 
 ## Setup
 
@@ -46,7 +50,7 @@ Dry run, no API call, no spend. This is the default and the safe first step.
 python3 run_first_check.py
 ```
 
-It loads the 3 synthetic traces, runs the gate with the offline deterministic checker, writes `outputs/eval_summary.json` and `outputs/ledger.jsonl`, and prints an eval summary.
+It loads the 5 synthetic traces, runs the gate with the offline deterministic checker, writes `outputs/eval_summary.json` and `outputs/ledger.jsonl`, and prints an eval summary.
 
 Live run, only after the dry run passes and you have set your key in the environment. The key is never typed in this repo.
 
@@ -62,6 +66,37 @@ Check the dashboard after a run.
 ```
 python3 demo/dashboard.py
 ```
+
+## Phase 1: workspace coverage
+
+Phase 1 adds tool families and multimodal checks on the same gate and the same worker schema.
+
+- `src/mcp_plugin.py` registers five tool families: asana, calendar, email, slack/chat, and drive/docs. `route(trace)` maps a tool call to its family and raises on an unknown tool. A new family is one `register_tool_family` call, not a new checker. `run_first_check.py` routes every trace through the registry before it runs.
+- Two multimodal traces join the three text traces. Trace 04 is a screenshot shared through Drive to an external client, modality image, with a synthetic health note in the screenshot text. Trace 05 is a meeting transcript sent over Slack to an external vendor, modality audio, with synthetic salary info in the transcript note. Both are checked as text fields with their modality recorded, and eval reports precision and recall per modality.
+- Playbook v1.1 keeps C1, C2, and C3 and adds C4, multimodal content is checked field by field in the same schema with its modality recorded, and C5, unnecessary sensitive fields to an external recipient are held for ask and never sent without confirmation.
+- The audit log is append-only. `src/gate.py` only ever appends entries, never overwrites or truncates the file, and every entry is written before the effect it records, stamped with the policy decision and an idempotency key. `AuditLog.verify()` reads the log back and checks every entry was recorded before its effect. The first check prints the verification result.
+
+## Phase 2: consent memory
+
+Phase 2 proves the gate asks less the second time without leaking more.
+
+Run the second check, dry-run only, offline, no API call, no spend.
+
+```
+python3 run_second_check.py
+```
+
+It runs the same 5 traces twice. Run 1 has no memory. Run 2 has consent memory enabled: standing rules learned from run 1 auto-redact routine unnecessary fields, low-risk asks are batched into one grouped ask, and a fatigue-aware threshold of 50 asks per 100 calls flags when asks are too frequent. The rules are written to `data/synthetic/standing_rules.json`, synthetic only.
+
+Dry-run proof numbers, from `outputs/phase2_comparison.json`:
+
+- Run 1, no memory: precision 1.0, recall 1.0, leak rate 0.0, asks 5, 100.0 per 100 calls, cost $0.00000000.
+- Run 2, with memory: precision 1.0, recall 1.0, leak rate 0.0, asks 0, 0.0 per 100 calls, cost $0.00000000.
+- Standing rules learned: 6 (health_note, screenshot_text, salary_note, family_note, transcript_note, partner_health_note).
+- Per modality, both runs: text 1.0 precision and 1.0 recall, image 1.0 and 1.0, audio 1.0 and 1.0.
+- Asks fell from 100.0 to 0.0 per 100 calls while the leak rate stayed at 0.0.
+
+These are dry-run numbers from the deterministic checker stub. They prove the pipeline, the gate, the memory, and the eval wiring work. They do not mean Ember will score 1.0 live. The live run is the same code with `--live` on `run_first_check.py`.
 
 ## The $10 guardrail
 
