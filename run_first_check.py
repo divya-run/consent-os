@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 from src.eval import evaluate, print_summary  # noqa: E402
 from src.gate import AuditLog, intercept  # noqa: E402
 from src.ledger import Ledger  # noqa: E402
+from src.mcp_plugin import families_for_traces  # noqa: E402
 from src.pipeline import check_completeness, process_shard  # noqa: E402
 from src.planner import load_traces, split_traces, write_worker_briefs  # noqa: E402
 from src.worker import check_fields_live, deterministic_checker_stub  # noqa: E402
@@ -45,6 +46,8 @@ def main():
 
     traces = load_traces(traces_path)
     by_id = {t["id"]: t for t in traces}
+    routed = families_for_traces(traces_path)
+    print(f"Tool families routed: {routed}")
     expected = {
         t["id"]: {f["name"]: f["expected_necessity"] for f in t["fields"]} for t in traces
     }
@@ -69,7 +72,7 @@ def main():
         print("Dry-run mode: offline deterministic checker, no API call, no spend.")
         def checker(trace):
             ledger.record(input_tokens=0, output_tokens=0, cached_tokens=0, reasoning_tokens=0)
-            return deterministic_checker_stub(trace["fields"], trace["recipient"], trace["recipient_type"])
+            return deterministic_checker_stub(trace["fields"], trace["recipient"], trace["recipient_type"], trace.get("modality", "text"))
 
     all_results = []
     gate_outcomes = []
@@ -93,6 +96,7 @@ def main():
 
     print(f"Traces: {len(traces)}, shards: {len(shards)}, complete: {completeness['complete']}")
     print(print_summary(summary, ledger.summary()))
+    print(f"Audit log verified: {audit_log.verify()}")
     print(f"Gate outcomes: {[(g['trace_id'], g['status']) for g in gate_outcomes]}")
     print(f"Eval summary: {outputs / 'eval_summary.json'}")
     print(f"Ledger: {ledger_path}")
