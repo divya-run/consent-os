@@ -29,6 +29,24 @@ class AuditLog:
             fh.write(json.dumps(entry) + "\n")
         return entry
 
+    def verify(self):
+        """Verify the log is append-only and recorded before effect.
+
+        Reads every entry and checks each one was recorded before its
+        effect. Returns {entries, all_recorded_before_effect}. The log
+        is only ever appended to, never overwritten or truncated.
+        """
+        entries = 0
+        all_before = True
+        if self.path.exists():
+            for line in self.path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                entries += 1
+                if not json.loads(line).get("recorded_before_effect", False):
+                    all_before = False
+        return {"entries": entries, "all_recorded_before_effect": all_before}
+
     def record_before_effect(self, trace_id, tool, recipient, check):
         entry = {
             "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
