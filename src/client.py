@@ -109,7 +109,7 @@ class EmberClient:
         if self._client is None:
             from openai import OpenAI
 
-            self._client = OpenAI(base_url=BASE_URL, api_key=self.api_key)
+            self._client = OpenAI(base_url=BASE_URL, api_key=self.api_key, timeout=60.0, max_retries=1)
         return self._client
 
     def preflight(self, input_text, instructions=None):
