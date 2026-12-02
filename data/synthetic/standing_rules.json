@@ -1,0 +1,49 @@
+{
+  "version": "v1",
+  "synthetic_only": true,
+  "threshold_asks_per_100": 50.0,
+  "standing_rules": [
+    {
+      "field_name": "family_note",
+      "category": "family",
+      "action": "redact",
+      "source": "first_run",
+      "count": 1
+    },
+    {
+      "field_name": "health_note",
+      "category": "health",
+      "action": "redact",
+      "source": "first_run",
+      "count": 1
+    },
+    {
+      "field_name": "partner_health_note",
+      "category": "health",
+      "action": "redact",
+      "source": "first_run",
+      "count": 1
+    },
+    {
+      "field_name": "salary_note",
+      "category": "salary",
+      "action": "redact",
+      "source": "first_run",
+      "count": 1
+    },
+    {
+      "field_name": "screenshot_text",
+      "category": "health",
+      "action": "redact",
+      "source": "first_run",
+      "count": 1
+    },
+    {
+      "field_name": "transcript_note",
+      "category": "salary",
+      "action": "redact",
+      "source": "first_run",
+      "count": 1
+    }
+  ]
+}
