@@ -21,6 +21,11 @@ jobs:
           MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
           BUDGET_STOP_USD: "8.00"
         run: python run_first_check.py --live
+      - name: Run live second Ember check
+        env:
+          MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+          BUDGET_STOP_USD: "8.00"
+        run: python run_second_check.py --live
       - name: Show dashboard
         run: python demo/dashboard.py
       - name: Upload results
@@ -33,3 +38,8 @@ jobs:
             outputs/ledger.jsonl
             outputs/audit.jsonl
             outputs/manifest.jsonl
+            outputs/phase2_comparison.json
+            outputs/run1_eval_summary.json
+            outputs/run2_eval_summary.json
+            outputs/run1_ledger.jsonl
+            outputs/run2_ledger.jsonl
