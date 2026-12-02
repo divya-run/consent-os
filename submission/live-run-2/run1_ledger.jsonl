@@ -1,0 +1,5 @@
+{"ts": "2026-12-02T00:03:10Z", "model": "muse-ember-1.0", "input_tokens": 412, "cached_tokens": 372, "output_tokens": 345, "reasoning_tokens": 0, "tier": "low", "cost_usd": 0.00017799, "cumulative_usd": 0.00017799}
+{"ts": "2026-12-02T00:03:12Z", "model": "muse-ember-1.0", "input_tokens": 373, "cached_tokens": 372, "output_tokens": 354, "reasoning_tokens": 0, "tier": "low", "cost_usd": 0.00017859, "cumulative_usd": 0.00035658}
+{"ts": "2026-12-02T00:03:15Z", "model": "muse-ember-1.0", "input_tokens": 462, "cached_tokens": 372, "output_tokens": 474, "reasoning_tokens": 0, "tier": "low", "cost_usd": 0.00024749, "cumulative_usd": 0.00060406}
+{"ts": "2026-12-02T00:03:16Z", "model": "muse-ember-1.0", "input_tokens": 375, "cached_tokens": 372, "output_tokens": 352, "reasoning_tokens": 0, "tier": "low", "cost_usd": 0.00017779, "cumulative_usd": 0.00078185}
+{"ts": "2026-12-02T00:03:18Z", "model": "muse-ember-1.0", "input_tokens": 410, "cached_tokens": 372, "output_tokens": 343, "reasoning_tokens": 0, "tier": "low", "cost_usd": 0.00017679, "cumulative_usd": 0.00095864}
