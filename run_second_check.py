@@ -51,9 +51,11 @@ def run_pass(traces, by_id, expected, outputs, prefix, memory=None, live=False, 
         if client is None:
             raise RuntimeError("Live mode requires an EmberClient.")
         def checker(trace):
+            print(f"Checking {trace['id']}...", flush=True)
             if ledger.should_stop():
                 raise RuntimeError("Budget stop reached, halting live run.")
             result = check_fields_live(client, ledger, trace)
+            print(f"Checked {trace['id']}: {len(result.checks)} fields.", flush=True)
             if memory is not None:
                 result, _auto = memory.apply_to_checks(result)
             return result
@@ -76,7 +78,9 @@ def run_pass(traces, by_id, expected, outputs, prefix, memory=None, live=False, 
             record["modality"] = by_id[record["trace_id"]].get("modality", "text")
             trace = by_id[record["trace_id"]]
             worker_result = WorkerResult(checks=record["checks"])
-            gate_outcomes.append(intercept(trace, worker_result, audit_log))
+            outcome = intercept(trace, worker_result, audit_log)
+            gate_outcomes.append(outcome)
+            print(f"Gate {trace['id']}: {outcome.get('status')}.", flush=True)
         all_results.extend(results)
 
     completeness = check_completeness([t["id"] for t in traces], manifest_path)
@@ -105,14 +109,14 @@ def main():
 
         budget = float(os.environ.get("BUDGET_STOP_USD", "8.00"))
         client = EmberClient()
-        print(f"Live mode: model {client.model}, budget stop ${budget:.2f}")
+        print(f"Live mode: model {client.model}, budget stop ${budget:.2f}", flush=True)
     else:
         client = None
-        print("Dry-run mode: offline deterministic checker, no API call, no spend.")
+        print("Dry-run mode: offline deterministic checker, no API call, no spend.", flush=True)
 
     traces = load_traces(traces_path)
     by_id = {t["id"]: t for t in traces}
-    print(f"Tool families routed: {families_for_traces(traces_path)}")
+    print(f"Tool families routed: {families_for_traces(traces_path)}", flush=True)
     expected = {
         t["id"]: {f["name"]: f["expected_necessity"] for f in t["fields"]} for t in traces
     }
