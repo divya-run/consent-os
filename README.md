@@ -33,7 +33,7 @@ Try it: Consent OS Live Demo, the interactive artifact submitted with this entry
 ### Demo, 25 percent
 
 - Try it live: Consent OS Live Demo, the interactive artifact submitted with this entry. It is a replay of playbook v1.1, not a live Ember call.
-- Watch it: `demo/consent-os-demo-v2.mp4`, 2 minutes 52 seconds, 20 scenes. It opens on the interactive demo, then shows real terminal output, real code, and the live numbers.
+- Watch it: `demo/consent-os-demo-v2.mp4`, 2 minutes 52 seconds, 20 scenes. It shows real terminal output, real code, and the live numbers.
 - Live verified numbers, from GitHub Actions artifacts, not from dry runs:
   - Run 1, run [46767456179](https://github.com/divya-run/consent-os/actions/runs/46767456179): 3 calls, 10 fields, precision 1.0, recall 1.0, leak rate 0.0, asks 3 (100.0 per 100 calls), cost $0.00068865.
   - Run 2, run [46775366856](https://github.com/divya-run/consent-os/actions/runs/46775366856), 53 seconds, success: first check 5 calls, 14 fields, precision 1.0, recall 1.0, leak rate 0.0, asks 5, cost $0.00094500. Second check run 1 (no memory): asks 5, cost $0.00095864. Second check run 2 (with consent memory): asks 0 (0.0 per 100 calls), cost $0.00093664. Total run 2 cost $0.00284028 over 15 Ember calls.
