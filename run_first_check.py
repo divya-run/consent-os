@@ -47,7 +47,7 @@ def main():
     traces = load_traces(traces_path)
     by_id = {t["id"]: t for t in traces}
     routed = families_for_traces(traces_path)
-    print(f"Tool families routed: {routed}")
+    print(f"Tool families routed: {routed}", flush=True)
     expected = {
         t["id"]: {f["name"]: f["expected_necessity"] for f in t["fields"]} for t in traces
     }
@@ -62,14 +62,16 @@ def main():
         from src.client import EmberClient
 
         client = EmberClient()
-        print(f"Live mode: model {client.model}, budget stop ${budget:.2f}")
+        print(f"Live mode: model {client.model}, budget stop ${budget:.2f}", flush=True)
         def checker(trace):
+            print(f"Checking {trace['id']}...", flush=True)
             if ledger.should_stop():
                 raise RuntimeError("Budget stop reached, halting live run.")
             result = check_fields_live(client, ledger, trace)
+            print(f"Checked {trace['id']}: {len(result.checks)} fields.", flush=True)
             return result
     else:
-        print("Dry-run mode: offline deterministic checker, no API call, no spend.")
+        print("Dry-run mode: offline deterministic checker, no API call, no spend.", flush=True)
         def checker(trace):
             ledger.record(input_tokens=0, output_tokens=0, cached_tokens=0, reasoning_tokens=0)
             return deterministic_checker_stub(trace["fields"], trace["recipient"], trace["recipient_type"], trace.get("modality", "text"))
@@ -85,7 +87,9 @@ def main():
             from src.worker import WorkerResult
 
             worker_result = WorkerResult(checks=record["checks"])
-            gate_outcomes.append(intercept(trace, worker_result, audit_log))
+            outcome = intercept(trace, worker_result, audit_log)
+            gate_outcomes.append(outcome)
+            print(f"Gate {trace['id']}: {outcome.get('status')}.", flush=True)
         all_results.extend(results)
 
     completeness = check_completeness([t["id"] for t in traces], manifest_path)
