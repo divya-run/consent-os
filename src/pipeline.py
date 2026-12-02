@@ -40,7 +40,11 @@ def run_with_retry(fn, *args, **kwargs):
         except Exception as exc:  # noqa: BLE001 - retry then report
             last_error = exc
             if attempt < RETRY_ATTEMPTS - 1:
-                time.sleep(2 * (attempt + 1))
+                sleep_s = 2 * (attempt + 1)
+                print(f"Retry attempt {attempt + 1} of {RETRY_ATTEMPTS} failed: {exc}; sleeping {sleep_s}s before next attempt.", flush=True)
+                time.sleep(sleep_s)
+            else:
+                print(f"Retry attempt {attempt + 1} of {RETRY_ATTEMPTS} failed: {exc}; no more attempts.", flush=True)
     raise last_error
 
 
