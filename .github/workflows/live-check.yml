@@ -17,15 +17,17 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
       - name: Run live Ember check
+        timeout-minutes: 5
         env:
           MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
           BUDGET_STOP_USD: "8.00"
-        run: python run_first_check.py --live
+        run: python -u run_first_check.py --live
       - name: Run live second Ember check
+        timeout-minutes: 5
         env:
           MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
           BUDGET_STOP_USD: "8.00"
-        run: python run_second_check.py --live
+        run: python -u run_second_check.py --live
       - name: Show dashboard
         run: python demo/dashboard.py
       - name: Upload results
